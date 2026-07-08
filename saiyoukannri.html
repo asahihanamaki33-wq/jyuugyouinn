@@ -1,0 +1,666 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>旭工業 採用管理システム</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+* { box-sizing: border-box; margin: 0; padding: 0; }
+body { font-family: 'Helvetica Neue', Arial, 'Hiragino Sans', sans-serif; background: #f0f2f5; color: #1a1a2e; }
+header { background: linear-gradient(135deg, #1a1a2e 0%, #16213e 100%); color: white; padding: 14px 24px; display: flex; align-items: center; justify-content: space-between; box-shadow: 0 2px 8px rgba(0,0,0,0.3); }
+header h1 { font-size: 17px; font-weight: 700; letter-spacing: 1px; }
+header span { font-size: 12px; opacity: 0.6; }
+nav { background: white; display: flex; border-bottom: 1px solid #e0e0e0; padding: 0 24px; box-shadow: 0 1px 4px rgba(0,0,0,0.05); overflow-x: auto; }
+nav button { padding: 13px 18px; border: none; background: none; font-size: 13px; font-weight: 600; color: #888; cursor: pointer; border-bottom: 3px solid transparent; transition: all 0.2s; white-space: nowrap; }
+nav button:hover { color: #2563eb; }
+nav button.active { color: #2563eb; border-bottom-color: #2563eb; }
+main { padding: 20px; max-width: 1400px; margin: 0 auto; }
+.tab-panel { display: none; }
+.tab-panel.active { display: block; }
+.card { background: white; border-radius: 12px; padding: 20px 24px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+.card h2 { font-size: 13px; font-weight: 700; color: #666; margin-bottom: 16px; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(180px, 1fr)); gap: 14px; margin-bottom: 18px; }
+.kpi-card { background: white; border-radius: 12px; padding: 18px 20px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); border-left: 4px solid; }
+.kpi-card.blue { border-color: #2563eb; } .kpi-card.green { border-color: #16a34a; } .kpi-card.orange { border-color: #d97706; } .kpi-card.purple { border-color: #7c3aed; } .kpi-card.red { border-color: #dc2626; }
+.kpi-card .label { font-size: 11px; color: #888; font-weight: 600; text-transform: uppercase; letter-spacing: 0.5px; }
+.kpi-card .value { font-size: 30px; font-weight: 800; margin: 4px 0; }
+.kpi-card.blue .value { color: #2563eb; } .kpi-card.green .value { color: #16a34a; } .kpi-card.orange .value { color: #d97706; } .kpi-card.purple .value { color: #7c3aed; } .kpi-card.red .value { color: #dc2626; }
+.kpi-card .sub { font-size: 11px; color: #999; }
+.chart-grid { display: grid; grid-template-columns: 2fr 1fr; gap: 16px; margin-bottom: 18px; }
+.chart-container { position: relative; height: 240px; }
+.filter-bar { display: flex; gap: 10px; margin-bottom: 14px; flex-wrap: wrap; align-items: flex-end; }
+.filter-bar .fg { display: flex; flex-direction: column; gap: 3px; }
+.filter-bar label { font-size: 11px; color: #666; font-weight: 600; }
+.filter-bar select, .filter-bar input { padding: 7px 10px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; background: white; outline: none; color: #333; }
+.filter-bar select:focus, .filter-bar input:focus { border-color: #2563eb; }
+.table-wrap { overflow-x: auto; }
+table { width: 100%; border-collapse: collapse; font-size: 13px; }
+th { background: #f8fafc; padding: 9px 11px; text-align: left; font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.4px; border-bottom: 2px solid #eee; white-space: nowrap; }
+td { padding: 9px 11px; border-bottom: 1px solid #f0f0f0; vertical-align: middle; }
+tr:hover td { background: #fafbff; }
+tr.resigned td { opacity: 0.45; }
+.badge { display: inline-block; padding: 2px 9px; border-radius: 20px; font-size: 11px; font-weight: 700; white-space: nowrap; }
+.badge-active { background: #dcfce7; color: #16a34a; }
+.badge-resigned { background: #fee2e2; color: #dc2626; }
+.badge-hanamaki { background: #dbeafe; color: #1d4ed8; }
+.badge-ageo { background: #fef3c7; color: #b45309; }
+.badge-tokyo { background: #f3e8ff; color: #7c3aed; }
+.badge-shinsotsu { background: #fce7f3; color: #be185d; }
+.badge-chuto { background: #e0f2fe; color: #0369a1; }
+.badge-part { background: #f1f5f9; color: #475569; }
+.badge-trainee { background: #fdf4ff; color: #a21caf; }
+.badge-seisha { background: #dcfce7; color: #166534; }
+.badge-doc { background: #f1f5f9; color: #475569; }
+.badge-1st { background: #fef3c7; color: #b45309; }
+.badge-ceo { background: #fee2e2; color: #dc2626; }
+.badge-offer { background: #dcfce7; color: #16a34a; }
+.badge-male { background: #eff6ff; color: #1d4ed8; }
+.badge-female { background: #fdf2f8; color: #be185d; }
+.loc-stats { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-bottom: 18px; }
+.loc-stat-card { background: white; border-radius: 12px; padding: 16px 18px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); text-align: center; }
+.loc-stat-card h3 { font-size: 12px; font-weight: 700; color: #666; margin-bottom: 8px; }
+.loc-stat-card .big { font-size: 24px; font-weight: 800; color: #1a1a2e; }
+.loc-stat-card .small { font-size: 11px; color: #aaa; margin-top: 2px; }
+.loc-stat-card .detail { display: flex; justify-content: center; gap: 10px; margin-top: 8px; font-size: 11px; color: #666; flex-wrap: wrap; }
+.pipeline { display: grid; grid-template-columns: repeat(4, 1fr); gap: 12px; margin-bottom: 18px; }
+.pipeline-col { background: white; border-radius: 12px; padding: 14px; box-shadow: 0 1px 6px rgba(0,0,0,0.08); }
+.pipeline-col h3 { font-size: 11px; font-weight: 700; color: #666; text-transform: uppercase; letter-spacing: 0.4px; margin-bottom: 10px; padding-bottom: 8px; border-bottom: 2px solid; }
+.pipeline-col:nth-child(1) h3 { border-color: #94a3b8; color: #475569; }
+.pipeline-col:nth-child(2) h3 { border-color: #d97706; color: #b45309; }
+.pipeline-col:nth-child(3) h3 { border-color: #dc2626; color: #dc2626; }
+.pipeline-col:nth-child(4) h3 { border-color: #16a34a; color: #16a34a; }
+.pipeline-col .count { font-size: 26px; font-weight: 800; margin-bottom: 8px; }
+.pipeline-col:nth-child(1) .count { color: #475569; } .pipeline-col:nth-child(2) .count { color: #b45309; } .pipeline-col:nth-child(3) .count { color: #dc2626; } .pipeline-col:nth-child(4) .count { color: #16a34a; }
+.candidate-card { background: #f8fafc; border-radius: 8px; padding: 9px 11px; margin-bottom: 7px; font-size: 12px; }
+.candidate-card .name { font-weight: 700; color: #1a1a2e; margin-bottom: 3px; }
+.candidate-card .meta { color: #888; display: flex; gap: 6px; flex-wrap: wrap; align-items: center; }
+.type-toggle { display: flex; gap: 8px; margin-bottom: 14px; }
+.type-btn { padding: 6px 18px; border-radius: 8px; border: 2px solid #e0e0e0; background: white; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; color: #666; }
+.type-btn.active-chuto { background: #0369a1; border-color: #0369a1; color: white; }
+.type-btn.active-shinsotsu { background: #be185d; border-color: #be185d; color: white; }
+.modal-overlay { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.4); z-index: 100; align-items: center; justify-content: center; }
+.modal-overlay.open { display: flex; }
+.modal { background: white; border-radius: 16px; padding: 24px 28px; width: 500px; max-width: 96vw; max-height: 90vh; overflow-y: auto; box-shadow: 0 20px 60px rgba(0,0,0,0.2); }
+.modal h2 { font-size: 15px; font-weight: 800; margin-bottom: 18px; }
+.form-row { display: grid; grid-template-columns: 1fr 1fr; gap: 10px; }
+.modal label { display: block; font-size: 11px; font-weight: 600; color: #666; margin-bottom: 3px; margin-top: 10px; }
+.modal label:first-child { margin-top: 0; }
+.modal input, .modal select { width: 100%; padding: 9px 11px; border: 1px solid #ddd; border-radius: 8px; font-size: 13px; outline: none; }
+.modal input:focus, .modal select:focus { border-color: #2563eb; }
+.modal-btns { display: flex; gap: 8px; justify-content: flex-end; margin-top: 16px; }
+.btn { padding: 9px 18px; border-radius: 8px; border: none; font-size: 13px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.btn-primary { background: #2563eb; color: white; } .btn-primary:hover { background: #1d4ed8; }
+.btn-danger { background: #dc2626; color: white; } .btn-danger:hover { background: #b91c1c; }
+.btn-secondary { background: #f1f5f9; color: #475569; } .btn-secondary:hover { background: #e2e8f0; }
+.btn-add { padding: 7px 14px; border-radius: 8px; border: 2px dashed #2563eb; background: white; color: #2563eb; font-size: 12px; font-weight: 700; cursor: pointer; transition: all 0.2s; }
+.btn-add:hover { background: #eff6ff; }
+.action-btn { padding: 3px 9px; border-radius: 6px; border: 1px solid #ddd; background: white; font-size: 11px; cursor: pointer; transition: all 0.2s; }
+.action-btn:hover { background: #f0f4ff; border-color: #2563eb; color: #2563eb; }
+.empty { text-align: center; padding: 36px; color: #bbb; font-size: 14px; }
+.notice { background: #fffbeb; border: 1px solid #fde68a; border-radius: 8px; padding: 10px 14px; font-size: 12px; color: #92400e; margin-bottom: 14px; }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>🏭 旭工業　採用管理システム</h1>
+  <span id="today-date"></span>
+</header>
+
+<nav>
+  <button class="active" onclick="switchTab('dashboard',this)">📊 ダッシュボード</button>
+  <button onclick="switchTab('employees',this)">👥 従業員一覧</button>
+  <button onclick="switchTab('trend',this)">📈 推移グラフ</button>
+  <button onclick="switchTab('recruit',this)">📋 採用進捗</button>
+</nav>
+
+<main>
+
+<!-- ===== DASHBOARD ===== -->
+<div class="tab-panel active" id="tab-dashboard">
+  <div class="kpi-grid" id="kpi-grid"></div>
+  <div class="chart-grid">
+    <div class="card">
+      <h2>従業員数推移（拠点別）</h2>
+      <div class="chart-container"><canvas id="trend-chart-dash"></canvas></div>
+    </div>
+    <div class="card">
+      <h2>拠点別構成</h2>
+      <div class="chart-container"><canvas id="pie-chart"></canvas></div>
+    </div>
+  </div>
+  <div class="loc-stats" id="loc-stats"></div>
+</div>
+
+<!-- ===== EMPLOYEES ===== -->
+<div class="tab-panel" id="tab-employees">
+  <div class="card">
+    <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:12px;">
+      <h2 style="margin:0">従業員一覧</h2>
+      <button class="btn-add" onclick="openEmployeeModal()">＋ 従業員を追加</button>
+    </div>
+    <div class="notice">⚠️ 拠点（工場・本社）はCSVに列がなかったため住所から推測しています。各従業員の「編集」ボタンで正確な拠点を設定してください。</div>
+    <div class="filter-bar">
+      <div class="fg"><label>入社年度</label><select id="filter-year" onchange="renderEmpTable()"><option value="">すべて</option></select></div>
+      <div class="fg"><label>拠点</label><select id="filter-loc" onchange="renderEmpTable()"><option value="">すべて</option><option>岩手花巻工場</option><option>埼玉上尾工場</option><option>東京本社</option></select></div>
+      <div class="fg"><label>状況</label><select id="filter-status" onchange="renderEmpTable()"><option value="">すべて</option><option value="在職">在職中</option><option value="退職">退職済み</option></select></div>
+      <div class="fg"><label>採用区分</label><select id="filter-rtype" onchange="renderEmpTable()"><option value="">すべて</option><option>新卒</option><option>中途</option><option>パート</option><option>実習生</option></select></div>
+      <div class="fg"><label>雇用形態</label><select id="filter-etype" onchange="renderEmpTable()"><option value="">すべて</option><option>正社員</option><option>パート</option><option>実習生</option></select></div>
+      <div class="fg"><label>氏名検索</label><input type="text" id="filter-name" placeholder="名前を入力…" oninput="renderEmpTable()"></div>
+    </div>
+    <div class="table-wrap">
+      <table>
+        <thead>
+          <tr><th>氏名</th><th>性別</th><th>入社年</th><th>拠点</th><th>部署</th><th>採用区分</th><th>雇用形態</th><th>生年月日</th><th>年齢</th><th>勤続</th><th>状況</th><th>操作</th></tr>
+        </thead>
+        <tbody id="emp-tbody"></tbody>
+      </table>
+    </div>
+    <div id="emp-empty" class="empty" style="display:none">該当する従業員が見つかりません</div>
+    <div id="emp-count" style="margin-top:8px;font-size:12px;color:#888;"></div>
+  </div>
+</div>
+
+<!-- ===== TREND ===== -->
+<div class="tab-panel" id="tab-trend">
+  <div class="card" style="margin-bottom:16px;">
+    <h2>全従業員数推移（在籍者数）</h2>
+    <div class="chart-container" style="height:300px;"><canvas id="chart-all"></canvas></div>
+  </div>
+  <div class="card" style="margin-bottom:16px;">
+    <h2>拠点別従業員数推移</h2>
+    <div class="chart-container" style="height:300px;"><canvas id="chart-loc"></canvas></div>
+  </div>
+  <div class="card">
+    <h2>全社平均年齢推移（在籍者）</h2>
+    <div class="chart-container" style="height:260px;"><canvas id="chart-age"></canvas></div>
+  </div>
+</div>
+
+<!-- ===== RECRUIT ===== -->
+<div class="tab-panel" id="tab-recruit">
+  <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:14px;">
+    <div class="type-toggle">
+      <button class="type-btn active-chuto" id="btn-chuto" onclick="switchRType('中途')">中途採用</button>
+      <button class="type-btn" id="btn-shin" onclick="switchRType('新卒')">新卒採用</button>
+    </div>
+    <button class="btn-add" onclick="openCandModal()">＋ 候補者を追加</button>
+  </div>
+  <div class="pipeline" id="pipeline"></div>
+  <div class="card">
+    <h2>候補者一覧</h2>
+    <div class="table-wrap">
+      <table>
+        <thead><tr><th>氏名</th><th>採用区分</th><th>希望拠点</th><th>ステータス</th><th>応募日</th><th>担当者</th><th>備考</th><th>操作</th></tr></thead>
+        <tbody id="cand-tbody"></tbody>
+      </table>
+    </div>
+    <div id="cand-empty" class="empty" style="display:none">候補者がいません</div>
+  </div>
+</div>
+
+</main>
+
+<!-- ===== EMPLOYEE MODAL ===== -->
+<div class="modal-overlay" id="emp-modal">
+  <div class="modal">
+    <h2 id="emp-modal-title">従業員を追加</h2>
+    <input type="hidden" id="emp-edit-id">
+    <div class="form-row">
+      <div><label>氏名</label><input type="text" id="emp-name"></div>
+      <div><label>性別</label><select id="emp-gender"><option>男</option><option>女</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>入社年度</label><input type="number" id="emp-year" placeholder="例: 2024"></div>
+      <div><label>生年月日</label><input type="date" id="emp-dob"></div>
+    </div>
+    <div class="form-row">
+      <div><label>拠点</label><select id="emp-location"><option>岩手花巻工場</option><option>埼玉上尾工場</option><option>東京本社</option></select></div>
+      <div><label>部署</label><input type="text" id="emp-dept"></div>
+    </div>
+    <div class="form-row">
+      <div><label>採用区分</label><select id="emp-rtype"><option>新卒</option><option>中途</option><option>パート</option><option>実習生</option></select></div>
+      <div><label>雇用形態</label><select id="emp-etype"><option>正社員</option><option>パート</option><option>実習生</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>在籍状況</label><select id="emp-status" onchange="toggleResign()"><option value="在職">在職中</option><option value="退職">退職済み</option></select></div>
+      <div id="resign-wrap"><label>退職年月</label><input type="month" id="emp-resign"></div>
+    </div>
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeEmpModal()">キャンセル</button>
+      <button class="btn btn-danger" id="emp-del-btn" onclick="deleteEmp()" style="display:none">削除</button>
+      <button class="btn btn-primary" onclick="saveEmp()">保存</button>
+    </div>
+  </div>
+</div>
+
+<!-- ===== CANDIDATE MODAL ===== -->
+<div class="modal-overlay" id="cand-modal">
+  <div class="modal">
+    <h2 id="cand-modal-title">候補者を追加</h2>
+    <input type="hidden" id="cand-edit-id">
+    <div class="form-row">
+      <div><label>氏名</label><input type="text" id="cand-name"></div>
+      <div><label>採用区分</label><select id="cand-type"><option>中途</option><option>新卒</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>希望拠点</label><select id="cand-loc"><option>岩手花巻工場</option><option>埼玉上尾工場</option><option>東京本社</option><option>未定</option></select></div>
+      <div><label>ステータス</label><select id="cand-status"><option>書類選考中</option><option>1次試験済み</option><option>社長面接待ち</option><option>内定・入社予定</option></select></div>
+    </div>
+    <div class="form-row">
+      <div><label>応募日</label><input type="date" id="cand-date"></div>
+      <div><label>担当者</label><input type="text" id="cand-owner"></div>
+    </div>
+    <label>備考</label><input type="text" id="cand-note">
+    <div class="modal-btns">
+      <button class="btn btn-secondary" onclick="closeCandModal()">キャンセル</button>
+      <button class="btn btn-danger" id="cand-del-btn" onclick="deleteCand()" style="display:none">削除</button>
+      <button class="btn btn-primary" onclick="saveCand()">保存</button>
+    </div>
+  </div>
+</div>
+
+<script>
+// ===================== DATA =====================
+let employees = [
+  {id:1,name:"塚本ゆあ",year:2025,dob:"2007-01-26",gender:"女",dept:"営業サポート",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:1,status:"在職",resignDate:""},
+  {id:2,name:"伊藤佳穂",year:2025,dob:"2004-10-17",gender:"女",dept:"営業サポート",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:1,status:"在職",resignDate:""},
+  {id:3,name:"小原陽斗",year:2025,dob:"2005-03-01",gender:"男",dept:"ベンダー",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:1,status:"在職",resignDate:""},
+  {id:4,name:"池　萌花",year:2025,dob:"2001-08-25",gender:"女",dept:"本社総務",recruitType:"中途",empType:"正社員",location:"東京本社",tenure:1,status:"在職",resignDate:""},
+  {id:5,name:"奥澤 一真",year:2024,dob:"2002-01-29",gender:"男",dept:"溶接",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:2,status:"在職",resignDate:""},
+  {id:6,name:"櫻井 敬太",year:2024,dob:"2001-09-01",gender:"男",dept:"ベンダー",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:2,status:"在職",resignDate:""},
+  {id:7,name:"伊藤 悠斗",year:2024,dob:"1998-07-23",gender:"男",dept:"品証",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:2,status:"在職",resignDate:""},
+  {id:8,name:"高橋 大輝",year:2024,dob:"1993-09-06",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:2,status:"在職",resignDate:""},
+  {id:9,name:"佐々木 翔太",year:2024,dob:"1985-08-10",gender:"男",dept:"ベンダー",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:2,status:"在職",resignDate:""},
+  {id:10,name:"小林 七彩",year:2023,dob:"2000-10-30",gender:"女",dept:"品証",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:3,status:"在職",resignDate:""},
+  {id:11,name:"押切 華",year:2023,dob:"1995-05-03",gender:"女",dept:"営業サポート",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:3,status:"在職",resignDate:""},
+  {id:12,name:"佐々木 世蓮",year:2023,dob:"1994-07-07",gender:"女",dept:"営業",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:3,status:"在職",resignDate:""},
+  {id:13,name:"菅原 定春",year:2023,dob:"1984-03-05",gender:"男",dept:"出荷",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:3,status:"在職",resignDate:""},
+  {id:14,name:"鎌田 志保",year:2023,dob:"1984-08-24",gender:"女",dept:"生産技術",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:3,status:"在職",resignDate:""},
+  {id:15,name:"髙木 梨帆",year:2022,dob:"2001-11-02",gender:"女",dept:"品証",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:16,name:"小川口 裕輝",year:2022,dob:"2001-11-25",gender:"男",dept:"組立",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:17,name:"本島 快人",year:2022,dob:"2000-01-07",gender:"男",dept:"ベンダー",recruitType:"新卒",empType:"正社員",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:18,name:"晴山 奈穂",year:2022,dob:"1995-06-07",gender:"女",dept:"営業サポート",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:19,name:"ゴ イチ ティエン",year:2022,dob:"1993-10-29",gender:"女",dept:"溶接",recruitType:"実習生",empType:"実習生",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:20,name:"ファム シー トゥン",year:2022,dob:"1992-04-03",gender:"男",dept:"溶接",recruitType:"実習生",empType:"実習生",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:21,name:"谷川 健幸",year:2022,dob:"1991-10-04",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:22,name:"酒井 和也",year:2022,dob:"1981-11-11",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:4,status:"在職",resignDate:""},
+  {id:23,name:"片倉 淳之介",year:2021,dob:"1997-04-09",gender:"男",dept:"生産技術",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:5,status:"在職",resignDate:""},
+  {id:24,name:"羽柴 遼太",year:2021,dob:"1991-05-09",gender:"男",dept:"営業",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:5,status:"在職",resignDate:""},
+  {id:25,name:"阿部 和生",year:2021,dob:"1984-05-22",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:5,status:"在職",resignDate:""},
+  {id:26,name:"畠山 昭人",year:2021,dob:"1962-09-06",gender:"男",dept:"出荷",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:5,status:"在職",resignDate:""},
+  {id:27,name:"佐藤 敏彦",year:2021,dob:"1961-07-02",gender:"男",dept:"出荷",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:5,status:"在職",resignDate:""},
+  {id:28,name:"佐藤 靖彦",year:2021,dob:"1959-02-26",gender:"男",dept:"出荷",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:5,status:"在職",resignDate:""},
+  {id:29,name:"渡邊 千尋",year:2020,dob:"2000-05-02",gender:"男",dept:"組立",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:6,status:"在職",resignDate:""},
+  {id:30,name:"浅沼 隆洋",year:2020,dob:"1988-11-12",gender:"男",dept:"ベンダー",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:6,status:"在職",resignDate:""},
+  {id:31,name:"細谷 亜希子",year:2018,dob:"1976-10-27",gender:"女",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:8,status:"在職",resignDate:""},
+  {id:32,name:"佐藤 圭子",year:2018,dob:"1970-11-17",gender:"女",dept:"出荷",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:8,status:"在職",resignDate:""},
+  {id:33,name:"新渡戸 拓也",year:2017,dob:"1991-09-16",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:9,status:"在職",resignDate:""},
+  {id:34,name:"石井 真海",year:2017,dob:"1990-07-23",gender:"女",dept:"未設定",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:9,status:"在職",resignDate:""},
+  {id:35,name:"今野 英幸",year:2017,dob:"1970-04-18",gender:"男",dept:"組立",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:9,status:"在職",resignDate:""},
+  {id:36,name:"青木 雅人",year:2017,dob:"1961-03-03",gender:"男",dept:"未設定",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:9,status:"在職",resignDate:""},
+  {id:37,name:"佐々木 恭広",year:2016,dob:"1995-04-15",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:10,status:"在職",resignDate:""},
+  {id:38,name:"菊池 秀弥",year:2016,dob:"1984-07-03",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:10,status:"在職",resignDate:""},
+  {id:39,name:"渡邉 牧子",year:2015,dob:"1979-03-13",gender:"女",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:11,status:"在職",resignDate:""},
+  {id:40,name:"菊池 尚弥",year:2015,dob:"1978-04-24",gender:"男",dept:"生産技術",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:11,status:"在職",resignDate:""},
+  {id:41,name:"畠山 国光",year:2015,dob:"1975-12-25",gender:"男",dept:"ベンダー",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:11,status:"在職",resignDate:""},
+  {id:42,name:"江口 正彦",year:2014,dob:"1947-01-02",gender:"男",dept:"出荷",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:12,status:"退職",resignDate:""},
+  {id:43,name:"山形 政貴",year:2013,dob:"1982-07-04",gender:"男",dept:"生産管理",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:13,status:"在職",resignDate:""},
+  {id:44,name:"細田 尚",year:2013,dob:"1979-03-21",gender:"男",dept:"ベンダー",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:13,status:"在職",resignDate:""},
+  {id:45,name:"藤舘 昇",year:2013,dob:"1964-09-19",gender:"男",dept:"品証",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:13,status:"在職",resignDate:""},
+  {id:46,name:"高橋 秀典",year:2010,dob:"1979-03-18",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:16,status:"在職",resignDate:""},
+  {id:47,name:"高橋 光男",year:2010,dob:"1972-02-08",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:16,status:"在職",resignDate:""},
+  {id:48,name:"外崎 信弘",year:2010,dob:"1971-10-08",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:16,status:"在職",resignDate:""},
+  {id:49,name:"阿部 聡",year:2010,dob:"1969-12-26",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:16,status:"在職",resignDate:""},
+  {id:50,name:"内山 充",year:2008,dob:"1972-12-25",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:18,status:"在職",resignDate:""},
+  {id:51,name:"夏谷 政之",year:2007,dob:"1969-03-12",gender:"男",dept:"営業",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:19,status:"在職",resignDate:""},
+  {id:52,name:"川部 猛",year:2006,dob:"1968-12-14",gender:"男",dept:"営業",recruitType:"中途",empType:"正社員",location:"埼玉上尾工場",tenure:20,status:"在職",resignDate:""},
+  {id:53,name:"高橋 加代子",year:2004,dob:"1967-02-09",gender:"女",dept:"出荷",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:22,status:"在職",resignDate:""},
+  {id:54,name:"伊藤 克弥",year:2004,dob:"1961-02-27",gender:"男",dept:"溶接",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:22,status:"在職",resignDate:""},
+  {id:55,name:"畠山 満浩",year:2003,dob:"1980-04-28",gender:"男",dept:"生産技術",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:23,status:"在職",resignDate:""},
+  {id:56,name:"吉田 雅啓",year:2003,dob:"1968-07-16",gender:"男",dept:"組立",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:23,status:"在職",resignDate:""},
+  {id:57,name:"小原 勝也",year:2000,dob:"1969-07-13",gender:"男",dept:"ベンダー",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:26,status:"在職",resignDate:""},
+  {id:58,name:"谷川 義勝",year:1997,dob:"1977-08-08",gender:"男",dept:"溶接",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:29,status:"在職",resignDate:""},
+  {id:59,name:"藤田 文雄",year:1995,dob:"1963-03-18",gender:"男",dept:"生産技術",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:31,status:"在職",resignDate:""},
+  {id:60,name:"丹野 清次",year:1991,dob:"1964-04-29",gender:"男",dept:"溶接",recruitType:"パート",empType:"パート",location:"岩手花巻工場",tenure:35,status:"在職",resignDate:""},
+  {id:61,name:"平野大樹",year:2025,dob:"1998-12-26",gender:"男",dept:"未設定",recruitType:"中途",empType:"正社員",location:"岩手花巻工場",tenure:1,status:"在職",resignDate:""},
+];
+
+let candidates = [
+  {id:1,name:"山田 太郎",type:"中途",location:"岩手花巻工場",status:"書類選考中",date:"2026-06-15",owner:"人事部 田中",note:"製造経験5年"},
+  {id:2,name:"鈴木 花子",type:"中途",location:"東京本社",status:"1次試験済み",date:"2026-06-01",owner:"人事部 山本",note:"営業経験あり"},
+  {id:3,name:"田中 健一",type:"新卒",location:"岩手花巻工場",status:"社長面接待ち",date:"2026-05-20",owner:"人事部 田中",note:"工学部卒見込み"},
+  {id:4,name:"佐藤 奈美",type:"新卒",location:"埼玉上尾工場",status:"内定・入社予定",date:"2026-04-10",owner:"人事部 山本",note:"入社予定2027年4月"},
+];
+
+let nextEmpId = 62, nextCandId = 5, curRType = '中途';
+const charts = {};
+
+// ===================== UTILS =====================
+function calcAge(dob) {
+  if (!dob) return '-';
+  const d = new Date(dob), now = new Date();
+  let a = now.getFullYear() - d.getFullYear();
+  const m = now.getMonth() - d.getMonth();
+  if (m < 0 || (m === 0 && now.getDate() < d.getDate())) a--;
+  return a;
+}
+function locBadge(l) {
+  const m = {'岩手花巻工場':'hanamaki','埼玉上尾工場':'ageo','東京本社':'tokyo'};
+  return `<span class="badge badge-${m[l]||'doc'}">${l}</span>`;
+}
+function rtBadge(t) {
+  const m = {'新卒':'shinsotsu','中途':'chuto','パート':'part','実習生':'trainee'};
+  return `<span class="badge badge-${m[t]||'doc'}">${t}</span>`;
+}
+function etBadge(t) {
+  const m = {'正社員':'seisha','パート':'part','実習生':'trainee'};
+  return `<span class="badge badge-${m[t]||'doc'}">${t}</span>`;
+}
+function stBadge(s) { return s==='在職'?'<span class="badge badge-active">在職中</span>':'<span class="badge badge-resigned">退職済み</span>'; }
+function rcBadge(s) {
+  const m = {'書類選考中':'doc','1次試験済み':'1st','社長面接待ち':'ceo','内定・入社予定':'offer'};
+  return `<span class="badge badge-${m[s]||'doc'}">${s}</span>`;
+}
+function gBadge(g) { return g==='男'?'<span class="badge badge-male">男</span>':'<span class="badge badge-female">女</span>'; }
+function killChart(k) { if(charts[k]){charts[k].destroy();delete charts[k];} }
+
+// ===================== TAB =====================
+function switchTab(name,btn) {
+  document.querySelectorAll('.tab-panel').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('nav button').forEach(b=>b.classList.remove('active'));
+  document.getElementById('tab-'+name).classList.add('active');
+  if(btn) btn.classList.add('active');
+  if(name==='dashboard') renderDash();
+  if(name==='employees') { populateYearFilter(); renderEmpTable(); }
+  if(name==='trend') renderTrend();
+  if(name==='recruit') renderRecruit();
+}
+
+// ===================== DASHBOARD =====================
+function renderDash() {
+  const active = employees.filter(e=>e.status==='在職');
+  const locs = ['岩手花巻工場','埼玉上尾工場','東京本社'];
+  const total = active.length;
+  const avgAge = total ? (active.reduce((s,e)=>s+(calcAge(e.dob)||0),0)/total).toFixed(1) : '-';
+  const seisha = active.filter(e=>e.empType==='正社員').length;
+  const retired = employees.filter(e=>e.status==='退職').length;
+
+  document.getElementById('kpi-grid').innerHTML = `
+    <div class="kpi-card blue"><div class="label">在籍従業員数</div><div class="value">${total}</div><div class="sub">総登録 ${employees.length}名</div></div>
+    <div class="kpi-card green"><div class="label">正社員数</div><div class="value">${seisha}</div><div class="sub">パート・実習生除く</div></div>
+    <div class="kpi-card orange"><div class="label">平均年齢（全社）</div><div class="value">${avgAge}</div><div class="sub">在籍者のみ</div></div>
+    <div class="kpi-card purple"><div class="label">採用候補者</div><div class="value">${candidates.length}</div><div class="sub">選考中・内定含む</div></div>
+    <div class="kpi-card red"><div class="label">退職者数</div><div class="value">${retired}</div><div class="sub">累計</div></div>
+  `;
+
+  document.getElementById('loc-stats').innerHTML = locs.map(loc=>{
+    const grp = active.filter(e=>e.location===loc);
+    const avg = grp.length?(grp.reduce((s,e)=>s+(calcAge(e.dob)||0),0)/grp.length).toFixed(1):'-';
+    const sh = grp.filter(e=>e.recruitType==='新卒').length;
+    const ch = grp.filter(e=>e.recruitType==='中途').length;
+    const pt = grp.filter(e=>e.empType==='パート').length;
+    return `<div class="loc-stat-card">
+      <h3>${loc}</h3>
+      <div class="big">${grp.length}<span style="font-size:13px;color:#aaa;font-weight:400;"> 名</span></div>
+      <div class="small">平均年齢 ${avg} 歳</div>
+      <div class="detail"><span>新卒 ${sh}名</span><span>中途 ${ch}名</span><span>パート ${pt}名</span></div>
+    </div>`;
+  }).join('');
+
+  // Chart: trend
+  killChart('dash'); killChart('pie');
+  const years = [...new Set(employees.map(e=>e.year))].sort();
+  const colors = ['#2563eb','#d97706','#7c3aed'];
+  const datasets = locs.map((loc,i)=>({
+    label:loc,
+    data:years.map(y=>employees.filter(e=>e.location===loc&&e.year<=y&&e.status==='在職').length),
+    borderColor:colors[i], backgroundColor:colors[i]+'20', fill:false, tension:0.3, pointRadius:3
+  }));
+  charts['dash'] = new Chart(document.getElementById('trend-chart-dash'),{
+    type:'line', data:{labels:years.map(y=>y+'年'),datasets},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true,ticks:{stepSize:1}}}}
+  });
+  charts['pie'] = new Chart(document.getElementById('pie-chart'),{
+    type:'doughnut',
+    data:{labels:locs,datasets:[{data:locs.map(l=>active.filter(e=>e.location===l).length),backgroundColor:colors,borderWidth:0}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}}}
+  });
+}
+
+// ===================== EMPLOYEES =====================
+function populateYearFilter() {
+  const sel = document.getElementById('filter-year');
+  const cur = sel.value;
+  const years = [...new Set(employees.map(e=>e.year))].sort((a,b)=>b-a);
+  sel.innerHTML = '<option value="">すべて</option>'+years.map(y=>`<option value="${y}"${y==cur?' selected':''}>${y}年入社</option>`).join('');
+}
+function renderEmpTable() {
+  const yr = document.getElementById('filter-year').value;
+  const loc = document.getElementById('filter-loc').value;
+  const st = document.getElementById('filter-status').value;
+  const rt = document.getElementById('filter-rtype').value;
+  const et = document.getElementById('filter-etype').value;
+  const nm = document.getElementById('filter-name').value;
+  const list = employees.filter(e=>
+    (!yr||e.year==yr) && (!loc||e.location===loc) && (!st||e.status===st) &&
+    (!rt||e.recruitType===rt) && (!et||e.empType===et) &&
+    (!nm||e.name.includes(nm))
+  );
+  const tbody = document.getElementById('emp-tbody');
+  const empty = document.getElementById('emp-empty');
+  if(!list.length){tbody.innerHTML='';empty.style.display='';document.getElementById('emp-count').textContent='';return;}
+  empty.style.display='none';
+  tbody.innerHTML = list.map(e=>`
+    <tr class="${e.status==='退職'?'resigned':''}">
+      <td><strong>${e.name}</strong></td>
+      <td>${gBadge(e.gender)}</td>
+      <td>${e.year}年</td>
+      <td>${locBadge(e.location)}</td>
+      <td style="font-size:12px;">${e.dept}</td>
+      <td>${rtBadge(e.recruitType)}</td>
+      <td>${etBadge(e.empType)}</td>
+      <td style="font-size:12px;">${e.dob}</td>
+      <td>${calcAge(e.dob)}歳</td>
+      <td>${e.tenure}年</td>
+      <td>${stBadge(e.status)}</td>
+      <td><button class="action-btn" onclick="openEmployeeModal(${e.id})">編集</button></td>
+    </tr>
+  `).join('');
+  document.getElementById('emp-count').textContent =
+    `${list.length}件 ／ 在職: ${list.filter(e=>e.status==='在職').length}名・退職: ${list.filter(e=>e.status==='退職').length}名`;
+}
+
+// ===================== TREND =====================
+function renderTrend() {
+  const locs = ['岩手花巻工場','埼玉上尾工場','東京本社'];
+  const years = [...new Set(employees.map(e=>e.year))].sort();
+  const colors = ['#2563eb','#d97706','#7c3aed'];
+
+  killChart('all');
+  const totals = years.map(y=>employees.filter(e=>e.year<=y&&e.status==='在職').length);
+  charts['all'] = new Chart(document.getElementById('chart-all'),{
+    type:'bar',
+    data:{labels:years.map(y=>y+'年'),datasets:[{label:'在籍従業員数',data:totals,backgroundColor:'#2563eb',borderRadius:5}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{beginAtZero:true,ticks:{stepSize:2}}}}
+  });
+
+  killChart('loc');
+  charts['loc'] = new Chart(document.getElementById('chart-loc'),{
+    type:'line',
+    data:{labels:years.map(y=>y+'年'),datasets:locs.map((loc,i)=>({
+      label:loc,
+      data:years.map(y=>employees.filter(e=>e.location===loc&&e.year<=y&&e.status==='在職').length),
+      borderColor:colors[i],backgroundColor:colors[i]+'20',fill:false,tension:0.3
+    }))},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{position:'bottom'}},scales:{y:{beginAtZero:true}}}
+  });
+
+  killChart('age');
+  const ages = years.map(y=>{
+    const grp = employees.filter(e=>e.year<=y&&e.status==='在職'&&e.dob);
+    if(!grp.length) return null;
+    return +(grp.reduce((s,e)=>s+(calcAge(e.dob)||0),0)/grp.length).toFixed(1);
+  });
+  charts['age'] = new Chart(document.getElementById('chart-age'),{
+    type:'line',
+    data:{labels:years.map(y=>y+'年'),datasets:[{label:'平均年齢',data:ages,borderColor:'#16a34a',backgroundColor:'#16a34a20',fill:true,tension:0.3}]},
+    options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false}},scales:{y:{min:30,max:60}}}
+  });
+}
+
+// ===================== RECRUIT =====================
+function switchRType(t) {
+  curRType = t;
+  document.getElementById('btn-chuto').className='type-btn'+(t==='中途'?' active-chuto':'');
+  document.getElementById('btn-shin').className='type-btn'+(t==='新卒'?' active-shinsotsu':'');
+  renderRecruit();
+}
+function renderRecruit() {
+  const filtered = candidates.filter(c=>c.type===curRType);
+  const stats = ['書類選考中','1次試験済み','社長面接待ち','内定・入社予定'];
+  document.getElementById('pipeline').innerHTML = stats.map((s,i)=>{
+    const grp = filtered.filter(c=>c.status===s);
+    return `<div class="pipeline-col">
+      <h3>${s} <span style="font-size:10px;font-weight:400;">(${grp.length}名)</span></h3>
+      <div class="count">${grp.length}</div>
+      ${grp.map(c=>`<div class="candidate-card">
+        <div class="name">${c.name}</div>
+        <div class="meta">${locBadge(c.location)}<span>${c.date}</span></div>
+      </div>`).join('')}
+    </div>`;
+  }).join('');
+  const tbody = document.getElementById('cand-tbody');
+  const empty = document.getElementById('cand-empty');
+  if(!filtered.length){tbody.innerHTML='';empty.style.display='';return;}
+  empty.style.display='none';
+  tbody.innerHTML = filtered.map(c=>`
+    <tr>
+      <td><strong>${c.name}</strong></td>
+      <td>${rtBadge(c.type)}</td>
+      <td>${locBadge(c.location)}</td>
+      <td>${rcBadge(c.status)}</td>
+      <td>${c.date}</td>
+      <td>${c.owner}</td>
+      <td>${c.note||'-'}</td>
+      <td><button class="action-btn" onclick="openCandModal(${c.id})">編集</button></td>
+    </tr>
+  `).join('');
+}
+
+// ===================== EMP MODAL =====================
+function openEmployeeModal(id) {
+  const m = document.getElementById('emp-modal');
+  document.getElementById('emp-edit-id').value = id||'';
+  if(id) {
+    const e = employees.find(x=>x.id===id);
+    document.getElementById('emp-modal-title').textContent='従業員を編集';
+    document.getElementById('emp-name').value=e.name;
+    document.getElementById('emp-gender').value=e.gender;
+    document.getElementById('emp-year').value=e.year;
+    document.getElementById('emp-dob').value=e.dob;
+    document.getElementById('emp-location').value=e.location;
+    document.getElementById('emp-dept').value=e.dept;
+    document.getElementById('emp-rtype').value=e.recruitType;
+    document.getElementById('emp-etype').value=e.empType;
+    document.getElementById('emp-status').value=e.status;
+    document.getElementById('emp-resign').value=e.resignDate||'';
+    document.getElementById('emp-del-btn').style.display='';
+  } else {
+    document.getElementById('emp-modal-title').textContent='従業員を追加';
+    ['emp-name','emp-dept'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('emp-gender').value='男';
+    document.getElementById('emp-year').value=new Date().getFullYear();
+    document.getElementById('emp-dob').value='';
+    document.getElementById('emp-location').value='岩手花巻工場';
+    document.getElementById('emp-rtype').value='新卒';
+    document.getElementById('emp-etype').value='正社員';
+    document.getElementById('emp-status').value='在職';
+    document.getElementById('emp-resign').value='';
+    document.getElementById('emp-del-btn').style.display='none';
+  }
+  toggleResign();
+  m.classList.add('open');
+}
+function closeEmpModal(){document.getElementById('emp-modal').classList.remove('open');}
+function toggleResign(){document.getElementById('resign-wrap').style.display=document.getElementById('emp-status').value==='退職'?'':'none';}
+function saveEmp() {
+  const id = parseInt(document.getElementById('emp-edit-id').value)||null;
+  const data = {
+    name:document.getElementById('emp-name').value.trim(),
+    gender:document.getElementById('emp-gender').value,
+    year:parseInt(document.getElementById('emp-year').value),
+    dob:document.getElementById('emp-dob').value,
+    location:document.getElementById('emp-location').value,
+    dept:document.getElementById('emp-dept').value.trim(),
+    recruitType:document.getElementById('emp-rtype').value,
+    empType:document.getElementById('emp-etype').value,
+    status:document.getElementById('emp-status').value,
+    resignDate:document.getElementById('emp-resign').value,
+    tenure: new Date().getFullYear() - parseInt(document.getElementById('emp-year').value),
+  };
+  if(!data.name||!data.year){alert('氏名と入社年度は必須です');return;}
+  if(id){const i=employees.findIndex(e=>e.id===id);employees[i]={...employees[i],...data};}
+  else employees.push({id:nextEmpId++,...data});
+  closeEmpModal(); renderEmpTable(); populateYearFilter();
+}
+function deleteEmp(){
+  const id = parseInt(document.getElementById('emp-edit-id').value);
+  if(!confirm('この従業員を削除しますか？'))return;
+  employees=employees.filter(e=>e.id!==id);
+  closeEmpModal(); renderEmpTable();
+}
+
+// ===================== CAND MODAL =====================
+function openCandModal(id) {
+  const m = document.getElementById('cand-modal');
+  document.getElementById('cand-edit-id').value=id||'';
+  if(id){
+    const c=candidates.find(x=>x.id===id);
+    document.getElementById('cand-modal-title').textContent='候補者を編集';
+    document.getElementById('cand-name').value=c.name;
+    document.getElementById('cand-type').value=c.type;
+    document.getElementById('cand-loc').value=c.location;
+    document.getElementById('cand-status').value=c.status;
+    document.getElementById('cand-date').value=c.date;
+    document.getElementById('cand-owner').value=c.owner;
+    document.getElementById('cand-note').value=c.note||'';
+    document.getElementById('cand-del-btn').style.display='';
+  } else {
+    document.getElementById('cand-modal-title').textContent='候補者を追加';
+    ['cand-name','cand-owner','cand-note'].forEach(i=>document.getElementById(i).value='');
+    document.getElementById('cand-type').value=curRType;
+    document.getElementById('cand-loc').value='岩手花巻工場';
+    document.getElementById('cand-status').value='書類選考中';
+    document.getElementById('cand-date').value=new Date().toISOString().split('T')[0];
+    document.getElementById('cand-del-btn').style.display='none';
+  }
+  m.classList.add('open');
+}
+function closeCandModal(){document.getElementById('cand-modal').classList.remove('open');}
+function saveCand(){
+  const id=parseInt(document.getElementById('cand-edit-id').value)||null;
+  const data={name:document.getElementById('cand-name').value.trim(),type:document.getElementById('cand-type').value,location:document.getElementById('cand-loc').value,status:document.getElementById('cand-status').value,date:document.getElementById('cand-date').value,owner:document.getElementById('cand-owner').value,note:document.getElementById('cand-note').value};
+  if(!data.name){alert('氏名は必須です');return;}
+  if(id){const i=candidates.findIndex(c=>c.id===id);candidates[i]={...candidates[i],...data};}
+  else candidates.push({id:nextCandId++,...data});
+  closeCandModal(); renderRecruit();
+}
+function deleteCand(){
+  const id=parseInt(document.getElementById('cand-edit-id').value);
+  if(!confirm('この候補者を削除しますか？'))return;
+  candidates=candidates.filter(c=>c.id!==id);
+  closeCandModal(); renderRecruit();
+}
+
+// Close on outside click
+document.querySelectorAll('.modal-overlay').forEach(o=>o.addEventListener('click',e=>{if(e.target===o)o.classList.remove('open');}));
+
+// ===================== INIT =====================
+document.getElementById('today-date').textContent=new Date().toLocaleDateString('ja-JP',{year:'numeric',month:'long',day:'numeric'});
+toggleResign();
+renderDash();
+</script>
+</body>
+</html>
